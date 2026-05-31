@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>固态电解质界面相生长模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>固态电解质界面相 (SEI) 生长模拟</h1>
+            <p class="subtitle">Solid Electrolyte Interphase Growth Simulation</p>
+        </header>
+
+        <div class="main-content">
+            <div class="canvas-section">
+                <canvas id="seiCanvas" width="800" height="500"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color lithium"></div>
+                        <span>锂金属 (Li Metal)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color inorganic"></div>
+                        <span>无机内层 (Inorganic)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color organic"></div>
+                        <span>有机外层 (Organic)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color electrolyte"></div>
+                        <span>电解质 (Electrolyte)</span>
+                    </div>
+                </div>
+                
+                <div class="profile-section">
+                    <h3>SEI 双层结构剖面图</h3>
+                    <canvas id="profileCanvas" width="800" height="200"></canvas>
+                    <div class="profile-legend">
+                        <span>深度 (从锂表面 → 电解质)</span>
+                        <span class="profile-scale">← 0 nm | 总厚度: <span id="profileTotal">0.8</span> nm →</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="control-group">
+                    <h3>电化学参数</h3>
+                    
+                    <div class="slider-container">
+                        <label for="currentDensity">
+                            电流密度: <span id="currentValue">1.0</span> mA/cm²
+                        </label>
+                        <input type="range" id="currentDensity" min="0.1" max="5" step="0.1" value="1">
+                    </div>
+
+                    <div class="slider-container">
+                        <label for="temperature">
+                            温度: <span id="tempValue">25</span> °C
+                        </label>
+                        <input type="range" id="temperature" min="0" max="80" step="1" value="25">
+                    </div>
+
+                    <button id="applyParams" class="btn btn-primary">应用参数</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>模拟控制</h3>
+                    <div class="button-group">
+                        <button id="startBtn" class="btn btn-success">开始模拟</button>
+                        <button id="stopBtn" class="btn btn-warning">暂停</button>
+                        <button id="resetBtn" class="btn btn-danger">重置</button>
+                    </div>
+                    <button id="snapshotBtn" class="btn btn-info">保存快照</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>实时数据</h3>
+                    <div class="data-display">
+                        <div class="data-item">
+                            <span class="label">模拟时间:</span>
+                            <span id="simTime" class="value">0.0 s</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="label">无机层厚度:</span>
+                            <span id="inorganicThickness" class="value">0.5 nm</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="label">有机层厚度:</span>
+                            <span id="organicThickness" class="value">0.3 nm</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="label">总厚度:</span>
+                            <span id="totalThickness" class="value">0.8 nm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>SEI 组成分析</h3>
+                    <div class="composition-display">
+                        <div class="composition-section">
+                            <h4>无机内层</h4>
+                            <div id="inorganicComp" class="comp-list"></div>
+                        </div>
+                        <div class="composition-section">
+                            <h4>有机外层</h4>
+                            <div id="organicComp" class="comp-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>反应通道分析</h3>
+                    <div class="reaction-channels">
+                        <div class="channel-item">
+                            <span class="channel-name">⚡ 电化学沉积</span>
+                            <div class="channel-rates">
+                                <span class="rate-inorganic" id="electroInorganic">0.000</span>
+                                <span class="rate-organic" id="electroOrganic">0.000</span>
+                            </div>
+                        </div>
+                        <div class="channel-item">
+                            <span class="channel-name">🔋 自发放电</span>
+                            <div class="channel-rates">
+                                <span class="rate-inorganic" id="selfInorganic">0.000</span>
+                                <span class="rate-organic" id="selfOrganic">0.000</span>
+                            </div>
+                        </div>
+                        <div class="channel-item">
+                            <span class="channel-name">🔥 热分解</span>
+                            <div class="channel-rates">
+                                <span class="rate-decompose" id="decomposeRate">0.000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>气体逸出 (累计)</h3>
+                    <div class="gas-evolution">
+                        <div class="gas-item">
+                            <span class="gas-name">CO₂</span>
+                            <span class="gas-value" id="gasCO2">0.00</span>
+                        </div>
+                        <div class="gas-item">
+                            <span class="gas-name">C₂H₄</span>
+                            <span class="gas-value" id="gasC2H4">0.00</span>
+                        </div>
+                        <div class="gas-item">
+                            <span class="gas-name">H₂</span>
+                            <span class="gas-value" id="gasH2">0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>厚度时间序列</h3>
+                    <div class="timeseries-section">
+                        <canvas id="timeseriesCanvas" width="320" height="150"></canvas>
+                        <div class="timeseries-legend">
+                            <div class="ts-legend-item">
+                                <span class="ts-color inorganic-color"></span>
+                                <span>无机层</span>
+                            </div>
+                            <div class="ts-legend-item">
+                                <span class="ts-color organic-color"></span>
+                                <span>有机层</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>历史快照</h3>
+                    <div id="snapshotList" class="snapshot-list">
+                        <p class="empty-text">暂无快照</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

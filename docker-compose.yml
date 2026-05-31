@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  sei-simulation:
+    build: .
+    container_name: sei-simulation-app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app
+      - ./frontend:/frontend
+      - sei-data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DB_PATH=/app/data/sei_simulation.db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/state"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  sei-data:
+    driver: local
